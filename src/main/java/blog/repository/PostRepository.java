@@ -1,5 +1,8 @@
-package blog.entity;
+package blog.repository;
 
+import blog.entity.Post;
+import blog.entity.PostImage;
+import blog.entity.PostSearch;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -8,7 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.util.*;
 
 @Repository
-public class PostEntity {
+public class PostRepository {
     private static final String SELECT_POSTS = """
             SELECT p.id, p.title, p.body, p.likes_count,
                    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments_count
@@ -21,7 +24,7 @@ public class PostEntity {
 
     private final JdbcClient jdbc;
 
-    public PostEntity(JdbcClient jdbc) {
+    public PostRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 

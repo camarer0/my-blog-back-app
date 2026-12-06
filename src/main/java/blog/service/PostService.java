@@ -1,6 +1,7 @@
 package blog.service;
 
 import blog.entity.*;
+import blog.repository.PostRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,9 +12,9 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class PostService {
     private static final int PREVIEW_LENGTH = 128;
-    private final PostEntity posts;
+    private final PostRepository posts;
 
-    public PostService(PostEntity posts) {
+    public PostService(PostRepository posts) {
         this.posts = posts;
     }
 

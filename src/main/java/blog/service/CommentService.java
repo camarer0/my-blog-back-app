@@ -1,7 +1,7 @@
 package blog.service;
 
 import blog.entity.Comment;
-import blog.entity.PostEntity;
+import blog.repository.PostRepository;
 import blog.repository.CommentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -13,9 +13,9 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class CommentService {
     private final CommentRepository comments;
-    private final PostEntity posts;
+    private final PostRepository posts;
 
-    public CommentService(CommentRepository comments, PostEntity posts) {
+    public CommentService(CommentRepository comments, PostRepository posts) {
         this.comments = comments;
         this.posts = posts;
     }
