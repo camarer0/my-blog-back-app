@@ -30,7 +30,7 @@ public class CommentService {
 
     public Comment get(long postId, long id) {
         return comments.findByIdAndPostId(id, postId)
-                .orElseThrow(() -> new RuntimeException("Комментарий " + id + " не найден"));
+                .orElseThrow(() -> new ResourceNotFoundException("Комментарий " + id + " не найден"));
     }
 
     @Transactional

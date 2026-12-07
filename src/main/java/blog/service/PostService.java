@@ -75,11 +75,11 @@ public class PostService {
     }
 
     public PostImage image(long id) {
-        return posts.findImage(id).orElseThrow(() -> new RuntimeException("Не найдено изображение поста"));
+        return posts.findImage(id).orElseThrow(() -> new ResourceNotFoundException("Не найдено изображение поста"));
     }
 
-    static RuntimeException missingPost(long id) {
-        return new RuntimeException("Пост " + id + " не найден!");
+    static ResourceNotFoundException missingPost(long id) {
+        return new ResourceNotFoundException("Пост " + id + " не найден!");
     }
 
     private Post preview(Post post) {

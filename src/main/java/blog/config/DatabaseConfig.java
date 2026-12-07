@@ -23,10 +23,12 @@ import javax.sql.DataSource;
 public class DatabaseConfig extends AbstractJdbcConfiguration {
     @Bean
     DataSource dataSource(Environment environment) {
-        return new DriverManagerDataSource(
+        var dataSource = new DriverManagerDataSource(
                 environment.getProperty("BLOG_DB_URL", "jdbc:postgresql://localhost:5432/blog"),
                 environment.getProperty("BLOG_DB_USER", "blog"),
                 environment.getRequiredProperty("BLOG_DB_PASSWORD"));
+        dataSource.setDriverClassName(environment.getProperty("BLOG_DB_DRIVER", "org.postgresql.Driver"));
+        return dataSource;
     }
 
     @Bean
