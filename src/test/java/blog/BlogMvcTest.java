@@ -37,7 +37,7 @@ class BlogMvcTest extends BaseBlogTest {
         long id = createPost();
         String path = "/api/posts/" + id;
 
-        assertEquals("**Текст заметки**", response(mvc.perform(post(path))).get("text").asText());
+        assertEquals("**Текст заметки**", response(mvc.perform(get(path))).get("text").asText());
         var feed = response(mvc.perform(get("/api/posts")
                 .param("search", "#заметка").param("pageNumber", "1").param("pageSize", "5")));
         assertEquals(id, feed.get("posts").get(0).get("id").asLong());
@@ -60,7 +60,7 @@ class BlogMvcTest extends BaseBlogTest {
                 .andExpect(content().contentType("image/png")).andExpect(content().bytes(image));
 
         mvc.perform(delete(path)).andExpect(status().isOk());
-        mvc.perform(post(path)).andExpect(status().isNotFound());
+        mvc.perform(get(path)).andExpect(status().isNotFound());
     }
 
     @Test
