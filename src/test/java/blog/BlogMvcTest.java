@@ -22,14 +22,10 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppC
 
 class BlogMvcTest extends BaseBlogTest {
     @Autowired
-    WebApplicationContext context;
     private MockMvc mvc;
-    private final ObjectMapper json = new ObjectMapper();
 
-    @BeforeEach
-    void setUp() {
-        mvc = webAppContextSetup(context).build();
-    }
+    @Autowired
+    private ObjectMapper json;
 
     @Test
     @DisplayName("Создаёт пост, показывает его в ленте, обновляет и удаляет")
