@@ -1,22 +1,28 @@
 # Бэкенд блога
 
-REST API для публикации постов в Markdown. Поддерживает комментарии, лайки, загрузку изображений, поиск по заголовкам и тегам и постраничную выдачу ленты.
+REST API для публикации постов в Markdown, поиска по заголовкам и тегам, загрузки изображений, лайков и комментариев. Приложение использует Java 21, Spring Boot 3.5.16, Spring MVC и Spring Data JDBC. Gradle собирает исполняемый JAR со встроенным Tomcat. Данные хранятся в PostgreSQL 17.
 
-Приложение использует **Java 21**, **Spring Framework 6.2** и **Spring Data JDBC**. Maven собирает WAR для **Tomcat 11**. Данные хранятся в **PostgreSQL 17**, интеграционные тесты используют **H2**.
+- [Лента постов в браузере](http://localhost/) доступна при отдельном запуске фронтенда.
+- [REST API ленты](http://localhost:8080/api/posts?search=&pageNumber=1&pageSize=5) возвращает JSON.
 
-## Сборка
+## Сборка и тесты
 
-Для сборки требуются JDK 21 и Maven. Команды выполняются из корня клонированного репозитория.
+В репозитории есть Gradle Wrapper 8.14.3. Для сборки нужен JDK 21, а при первом запуске — доступ к репозиториям зависимостей. Команды выполняются из корня проекта.
 
-~~~sh
-mvn clean verify
-~~~
+| Задача | Windows PowerShell | Linux и macOS |
+| --- | --- | --- |
+| Собрать приложение и запустить тесты | `.\gradlew.bat clean build` | `./gradlew clean build` |
+| Только тесты | `.\gradlew.bat test` | `./gradlew test` |
+| Только исполняемый JAR | `.\gradlew.bat bootJar` | `./gradlew bootJar` |
+| Запуск из исходников | `.\gradlew.bat bootRun` | `./gradlew bootRun` |
 
-Команда запускает тесты и создаёт `target/ROOT.war`. Отдельный запуск тестов выполняется командой `mvn test`. Tomcat и PostgreSQL нужны для запуска приложения.
+Результат сборки — `build/libs/my-blog-back-app.jar`. Отчёт о тестах доступен в `build/reports/tests/test/index.html`.
 
-## Настройка PostgreSQL
+Для запуска тестов достаточно JDK 21 и Gradle Wrapper. Тестовый профиль использует H2, поэтому PostgreSQL и пароль от рабочей базы для сборки не требуются.
 
-Для новой локальной базы подключитесь к PostgreSQL через `psql` с правами администратора. Команда `\password blog` запросит пароль интерактивно.
+## Настройка PostgreSQL 17
+
+Для новой локальной базы подключитесь к PostgreSQL через `psql -U postgres -d postgres` и выполните команды ниже. При использовании существующей базы блога переходите сразу к настройке подключения.
 
 ~~~sql
 CREATE ROLE blog LOGIN;
@@ -24,7 +30,7 @@ CREATE ROLE blog LOGIN;
 CREATE DATABASE blog OWNER blog;
 ~~~
 
-Настройки передаются через окружение процесса Tomcat.
+Настройки подключения читаются из окружения процесса Java. При запуске Spring Boot выполняет [schema.sql](src/main/resources/schema.sql) и создаёт отсутствующие таблицы и индексы. Потребуются права на создание объектов в схеме.
 
 | Переменная | Значение по умолчанию |
 | --- | --- |
@@ -32,37 +38,47 @@ CREATE DATABASE blog OWNER blog;
 | `BLOG_DB_USER` | `blog` |
 | `BLOG_DB_PASSWORD` | Обязательная переменная |
 | `BLOG_DB_DRIVER` | `org.postgresql.Driver` |
+| `SERVER_PORT` | `8080` |
 
-При запуске Spring выполняет [schema.sql](src/main/resources/schema.sql) и создаёт отсутствующие таблицы и индексы. У пользователя базы должны быть права на создание объектов в её схеме.
+## Запуск из исходников
 
-## Развёртывание в Tomcat
-
-1. Установите Tomcat 11 и настройте его запуск под JDK 21.
-2. Скопируйте `target/ROOT.war` в папку `webapps` экземпляра Tomcat. Имя `ROOT.war` даёт приложению корневой контекст, поэтому в URL API нет имени приложения. Если контекст `ROOT` уже занят, остановите Tomcat и вынесите ранее развёрнутое приложение за пределы `webapps`.
-3. Задайте `BLOG_DB_PASSWORD` в окружении и запустите Tomcat. Если Tomcat работает как служба, переменные должны быть доступны процессу службы.
-
-Пример запуска на Windows из PowerShell. Замените путь к Tomcat на путь своей установки.
+**Windows PowerShell**
 
 ~~~powershell
-$env:CATALINA_HOME = 'C:\Dev\apache-tomcat-11'
 $secret = Read-Host 'Пароль PostgreSQL' -AsSecureString
 $env:BLOG_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
-& "$env:CATALINA_HOME\bin\catalina.bat" run
+.\gradlew.bat bootRun
 ~~~
 
-В Linux и macOS при заданных `CATALINA_HOME` и `BLOG_DB_PASSWORD` команда запуска выглядит так.
+**Bash**
+
+~~~bash
+read -rsp 'Пароль PostgreSQL: ' BLOG_DB_PASSWORD
+export BLOG_DB_PASSWORD
+./gradlew bootRun
+~~~
+
+В IntelliJ IDEA откройте корень проекта как Gradle-проект и выберите JDK 21 для Gradle JVM. Для запуска через **Run → Edit Configurations** создайте конфигурацию Gradle с задачей `bootRun`. Укажите `BLOG_DB_PASSWORD` в поле **Environment variables** этой конфигурации. Переменные, заданные в терминале, действуют только в нём и запущенных из него процессах.
+
+## Запуск собранного JAR
+
+После `clean build` или `bootJar` выполните команду в терминале с настроенными переменными подключения к PostgreSQL.
 
 ~~~sh
-"$CATALINA_HOME/bin/catalina.sh" run
+java -jar build/libs/my-blog-back-app.jar
 ~~~
 
-При стандартном HTTP-порте Tomcat запрос ниже возвращает статус `200 OK`. В Windows можно использовать `curl.exe`.
+Выберите один способ запуска. По умолчанию оба используют порт 8080. Остановить приложение в терминале можно сочетанием `Ctrl+C`.
+
+## Проверка API
+
+После запуска откройте [первую страницу ленты](http://localhost:8080/api/posts?search=&pageNumber=1&pageSize=5) или выполните запрос из другого терминала. В Windows используйте `curl.exe`.
 
 ~~~sh
 curl -fsS "http://localhost:8080/api/posts?search=&pageNumber=1&pageSize=5"
 ~~~
 
-В пустой базе ожидается такой ответ.
+В пустой базе сервер вернёт такой JSON.
 
 ~~~json
 {"posts":[],"hasPrev":false,"hasNext":false,"lastPage":1}
@@ -90,12 +106,14 @@ curl -fsS "http://localhost:8080/api/posts?search=&pageNumber=1&pageSize=5"
 
 ## Структура и тесты
 
+Юнит-тесты на JUnit 5 проверяют разбор поискового запроса и правила формирования ленты. Интеграционные тесты наследуют общую конфигурацию `@SpringBootTest` и `@AutoConfigureMockMvc`. Профиль `test` использует H2 в режиме PostgreSQL. Spring переиспользует контекст между тестовыми классами и откатывает транзакцию после каждого сценария.
+
 | Пакет | Назначение |
 | --- | --- |
 | `blog.controller` | REST-контроллеры и обработка ошибок |
 | `blog.service` | Правила приложения и границы транзакций |
 | `blog.repository` | SQL-запросы к постам и репозиторий комментариев |
 | `blog.entity` | Сущности постов, комментариев, изображений и результатов поиска |
-| `blog.config` | Конфигурация Spring MVC, подключения к БД и транзакций |
+| `blog.config` | Настройка CORS|
 
-Тесты на JUnit 5 проверяют разбор поискового запроса, REST-эндпоинты через MockMvc и работу с данными в H2. Интеграционные тесты используют общий кешируемый Spring TestContext и откатывают транзакцию после каждого сценария.
+[BlogApplication](src/main/java/blog/BlogApplication.java) запускает встроенный сервер. Настройки базы и лимиты загрузки файлов находятся в [application.properties](src/main/resources/application.properties).
